@@ -64,8 +64,8 @@ function Invoke-Tool {
       -RedirectStandardOutput $stdoutFile `
       -RedirectStandardError $stderrFile
 
-    $stdout = if (Test-Path -LiteralPath $stdoutFile) { Get-Content -Raw -Path $stdoutFile } else { "" }
-    $stderr = if (Test-Path -LiteralPath $stderrFile) { Get-Content -Raw -Path $stderrFile } else { "" }
+    $stdout = if (Test-Path -LiteralPath $stdoutFile) { [string](Get-Content -Raw -Path $stdoutFile) } else { "" }
+    $stderr = if (Test-Path -LiteralPath $stderrFile) { [string](Get-Content -Raw -Path $stderrFile) } else { "" }
     $exitCode = $process.ExitCode
     $text = (@($stdout.Trim(), $stderr.Trim()) | Where-Object { $_ }) -join "`n"
   } finally {
