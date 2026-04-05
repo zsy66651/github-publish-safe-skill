@@ -53,9 +53,29 @@ function Invoke-Tool {
     [switch]$AllowFailure
   )
 
-  $output = & $Exe @Arguments 2>&1
-  $exitCode = $LASTEXITCODE
-  $text = ($output | Out-String).Trim()
+  $stdoutFile = [System.IO.Path]::GetTempFileName()
+  $stderrFile = [System.IO.Path]::GetTempFileName()
+  try {
+    $process = Start-Process -FilePath $Exe `
+      -ArgumentList $Arguments `
+      -NoNewWindow `
+      -Wait `
+      -PassThru `
+      -RedirectStandardOutput $stdoutFile `
+      -RedirectStandardError $stderrFile
+
+    $stdout = if (Test-Path -LiteralPath $stdoutFile) { Get-Content -Raw -Path $stdoutFile } else { "" }
+    $stderr = if (Test-Path -LiteralPath $stderrFile) { Get-Content -Raw -Path $stderrFile } else { "" }
+    $exitCode = $process.ExitCode
+    $text = (@($stdout.Trim(), $stderr.Trim()) | Where-Object { $_ }) -join "`n"
+  } finally {
+    if (Test-Path -LiteralPath $stdoutFile) {
+      Remove-Item -LiteralPath $stdoutFile -Force
+    }
+    if (Test-Path -LiteralPath $stderrFile) {
+      Remove-Item -LiteralPath $stderrFile -Force
+    }
+  }
 
   if (-not $AllowFailure -and $exitCode -ne 0) {
     throw "Command failed: $Exe $($Arguments -join ' ')`n$text"
