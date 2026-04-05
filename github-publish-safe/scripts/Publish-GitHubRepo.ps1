@@ -221,8 +221,14 @@ if ($remoteList -contains $RemoteName) {
   Invoke-Tool -Exe $gitExe -Arguments @("-C", $repoPathResolved, "remote", "add", $RemoteName, $remoteUrl) | Out-Null
 }
 
+$resolvedSshExe = if ($SshExe) {
+  $SshExe
+} else {
+  Resolve-CommandPath -CommandName "ssh" -Fallbacks @("C:\Windows\System32\OpenSSH\ssh.exe")
+}
+
 $sshCommand = '"'
-$sshCommand += (if ($SshExe) { $SshExe } else { Resolve-CommandPath -CommandName "ssh" -Fallbacks @("C:\Windows\System32\OpenSSH\ssh.exe") }).Replace("\", "/")
+$sshCommand += $resolvedSshExe.Replace("\", "/")
 $sshCommand += '" -i "'
 $sshCommand += $keyInfo.PrivateKeyPath.Replace("\", "/")
 $sshCommand += '" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new'
