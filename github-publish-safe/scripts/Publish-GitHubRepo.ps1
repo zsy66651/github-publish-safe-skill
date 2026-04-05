@@ -53,36 +53,14 @@ function Invoke-Tool {
     [switch]$AllowFailure
   )
 
-  $stdoutFile = [System.IO.Path]::GetTempFileName()
-  $stderrFile = [System.IO.Path]::GetTempFileName()
-  $process = $null
+  $previousErrorActionPreference = $ErrorActionPreference
   try {
-    $process = Start-Process -FilePath $Exe `
-      -ArgumentList $Arguments `
-      -NoNewWindow `
-      -Wait `
-      -PassThru `
-      -RedirectStandardOutput $stdoutFile `
-      -RedirectStandardError $stderrFile
-
-    $stdout = if (Test-Path -LiteralPath $stdoutFile) { Get-Content -Raw -Path $stdoutFile } else { "" }
-    $stderr = if (Test-Path -LiteralPath $stderrFile) { Get-Content -Raw -Path $stderrFile } else { "" }
-    if ($null -eq $stdout) { $stdout = "" }
-    if ($null -eq $stderr) { $stderr = "" }
-    $stdout = ([string]$stdout).Trim()
-    $stderr = ([string]$stderr).Trim()
-    if ($null -eq $process) {
-      throw "Process failed to start: $Exe"
-    }
-    $exitCode = $process.ExitCode
-    $text = (@($stdout, $stderr) | Where-Object { $_ }) -join "`n"
+    $ErrorActionPreference = "Continue"
+    $output = & $Exe @Arguments 2>&1
+    $exitCode = $LASTEXITCODE
+    $text = ((@($output) | ForEach-Object { [string]$_ }) -join "`n").Trim()
   } finally {
-    if (Test-Path -LiteralPath $stdoutFile) {
-      Remove-Item -LiteralPath $stdoutFile -Force
-    }
-    if (Test-Path -LiteralPath $stderrFile) {
-      Remove-Item -LiteralPath $stderrFile -Force
-    }
+    $ErrorActionPreference = $previousErrorActionPreference
   }
 
   if (-not $AllowFailure -and $exitCode -ne 0) {
