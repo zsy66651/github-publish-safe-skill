@@ -55,6 +55,7 @@ function Invoke-Tool {
 
   $stdoutFile = [System.IO.Path]::GetTempFileName()
   $stderrFile = [System.IO.Path]::GetTempFileName()
+  $process = $null
   try {
     $process = Start-Process -FilePath $Exe `
       -ArgumentList $Arguments `
@@ -64,10 +65,17 @@ function Invoke-Tool {
       -RedirectStandardOutput $stdoutFile `
       -RedirectStandardError $stderrFile
 
-    $stdout = if (Test-Path -LiteralPath $stdoutFile) { [string](Get-Content -Raw -Path $stdoutFile) } else { "" }
-    $stderr = if (Test-Path -LiteralPath $stderrFile) { [string](Get-Content -Raw -Path $stderrFile) } else { "" }
+    $stdout = if (Test-Path -LiteralPath $stdoutFile) { Get-Content -Raw -Path $stdoutFile } else { "" }
+    $stderr = if (Test-Path -LiteralPath $stderrFile) { Get-Content -Raw -Path $stderrFile } else { "" }
+    if ($null -eq $stdout) { $stdout = "" }
+    if ($null -eq $stderr) { $stderr = "" }
+    $stdout = ([string]$stdout).Trim()
+    $stderr = ([string]$stderr).Trim()
+    if ($null -eq $process) {
+      throw "Process failed to start: $Exe"
+    }
     $exitCode = $process.ExitCode
-    $text = (@($stdout.Trim(), $stderr.Trim()) | Where-Object { $_ }) -join "`n"
+    $text = (@($stdout, $stderr) | Where-Object { $_ }) -join "`n"
   } finally {
     if (Test-Path -LiteralPath $stdoutFile) {
       Remove-Item -LiteralPath $stdoutFile -Force
