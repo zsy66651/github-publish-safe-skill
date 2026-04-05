@@ -1,11 +1,12 @@
 # GitHub Publish Safe Skill
 
-`github-publish-safe-skill` packages a reusable Codex skill for publishing local repositories to GitHub on Windows with a safer fallback path than the normal browser-based `gh auth login` flow.
+`github-publish-safe-skill` packages a reusable Codex skill for publishing local repositories to GitHub on Windows with safer fallback paths than the normal browser-based `gh auth login` flow.
 
 It is designed for cases where:
 
 - `gh auth login --web` fails
 - `github.com:443` is flaky but `api.github.com:443` and `ssh.github.com:443` still work
+- GitHub API works but `git push` still fails
 - you want a repeatable PAT + SSH flow instead of a one-off manual rescue
 
 ## What The Skill Provides
@@ -23,6 +24,17 @@ It includes:
   - creates the GitHub repository if needed
   - configures the local repo to push through `ssh.github.com:443`
   - pushes the current branch
+- an API snapshot fallback that can publish current committed repo contents when `git push` is blocked
+
+## Publish Paths
+
+The packaged skill now supports three practical paths:
+
+- normal GitHub auth and push when the network is healthy
+- `PAT + SSH over 443` when browser auth or HTTPS push is unreliable
+- `GitHub API snapshot fallback` when the repo can be created but `git push` still fails
+
+The API snapshot fallback is intentionally a last resort. It publishes the current committed content, but it does not preserve the local git history on GitHub.
 
 ## Install The Skill Globally
 
@@ -49,11 +61,13 @@ If `CODEX_HOME` is set, it installs to:
 For publishing a public repository from a personal account:
 
 - `public_repo`
-- `admin:public_key`
 
 For private repositories, use:
 
 - `repo`
+
+Add this when using the SSH publish path:
+
 - `admin:public_key`
 
 Use a short-lived token and revoke it after publishing.
@@ -63,6 +77,7 @@ Use a short-lived token and revoke it after publishing.
 - [`github-publish-safe/SKILL.md`](./github-publish-safe/SKILL.md)
 - [`github-publish-safe/scripts/Test-GitHubConnectivity.ps1`](./github-publish-safe/scripts/Test-GitHubConnectivity.ps1)
 - [`github-publish-safe/scripts/Publish-GitHubRepo.ps1`](./github-publish-safe/scripts/Publish-GitHubRepo.ps1)
+- [`github-publish-safe/scripts/Publish-GitHubRepoApiSnapshot.ps1`](./github-publish-safe/scripts/Publish-GitHubRepoApiSnapshot.ps1)
 - [`github-publish-safe/references/workflow.md`](./github-publish-safe/references/workflow.md)
 - [`github-publish-safe/references/troubleshooting.md`](./github-publish-safe/references/troubleshooting.md)
 
@@ -71,4 +86,3 @@ Use a short-lived token and revoke it after publishing.
 - [GitHub CLI `gh auth login`](https://cli.github.com/manual/gh_auth_login)
 - [GitHub personal access tokens](https://docs.github.com/articles/creating-an-access-token-for-command-line-use)
 - [GitHub SSH keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
-

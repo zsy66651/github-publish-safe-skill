@@ -18,7 +18,8 @@ param(
   [string]$SshKeygenExe = "",
   [string]$GhToken = "",
   [switch]$SkipRepoCreate,
-  [switch]$SkipKeyUpload
+  [switch]$SkipKeyUpload,
+  [switch]$AllowApiSnapshotFallback
 )
 
 $ErrorActionPreference = "Stop"
@@ -234,7 +235,36 @@ $sshCommand += $keyInfo.PrivateKeyPath.Replace("\", "/")
 $sshCommand += '" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new'
 
 Invoke-Tool -Exe $gitExe -Arguments @("-C", $repoPathResolved, "config", "core.sshCommand", $sshCommand) | Out-Null
-Invoke-Tool -Exe $gitExe -Arguments @("-C", $repoPathResolved, "-c", "ssh.variant=ssh", "push", "-u", $RemoteName, $Branch) | Out-Null
+$pushResult = Invoke-Tool -Exe $gitExe -Arguments @("-C", $repoPathResolved, "-c", "ssh.variant=ssh", "push", "-u", $RemoteName, $Branch) -AllowFailure
+if ($pushResult.ExitCode -ne 0) {
+  if (-not $AllowApiSnapshotFallback) {
+    throw "git push failed after the repo and remote were prepared.`n$($pushResult.Text)`nRerun with -AllowApiSnapshotFallback only if the user accepts publishing current committed content without preserving the local git history on GitHub."
+  }
+
+  Write-Warning "git push failed. Falling back to GitHub API snapshot publishing."
+  Write-Warning "This publishes the current committed content, but it does not preserve the local git history on GitHub."
+
+  $fallbackScript = Join-Path $PSScriptRoot "Publish-GitHubRepoApiSnapshot.ps1"
+  if (-not (Test-Path -LiteralPath $fallbackScript)) {
+    throw "Fallback script not found: $fallbackScript"
+  }
+
+  $fallbackParams = @{
+    RepoPath = $repoPathResolved
+    Owner = $Owner
+    RepoName = $RepoName
+    Description = $Description
+    Visibility = $Visibility
+    Branch = $Branch
+    RemoteName = $RemoteName
+    GhExe = $ghExe
+    GitExe = $gitExe
+    GhToken = $token
+    SkipRepoCreate = $true
+  }
+  & $fallbackScript @fallbackParams
+  return
+}
 
 $repoUrl = "https://github.com/$Owner/$RepoName"
 Write-Host "Published: $repoUrl"

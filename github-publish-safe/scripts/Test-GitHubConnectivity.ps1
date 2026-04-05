@@ -30,7 +30,8 @@ if ($httpsMain -and $api) {
   Write-Host "Recommendation: normal GitHub CLI auth is likely fine."
 } elseif ($api -and $ssh443) {
   Write-Host "Recommendation: prefer PAT plus SSH through ssh.github.com:443."
+} elseif ($api) {
+  Write-Host "Recommendation: GitHub API is reachable. Repo creation and API snapshot publishing may still work even if browser auth or git push are blocked."
 } else {
   Write-Host "Recommendation: network path is degraded. Investigate firewall, proxy, DNS, or VPN before publishing."
 }
-
