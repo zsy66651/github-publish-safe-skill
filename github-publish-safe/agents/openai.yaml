@@ -1,0 +1,5 @@
+interface:
+  display_name: "GitHub Publish Safe"
+  short_description: "Publish Windows repos to GitHub via PAT and SSH when browser auth is flaky"
+  default_prompt: "Publish this local repository to GitHub using the safe PAT plus SSH workflow and diagnose any network or auth issues first."
+
